@@ -1,14 +1,15 @@
 # -*- coding: utf-8 -*-
 
 import os
-import resources_rc
-
-from PyQt4.QtCore import *
-from PyQt4.QtGui import *
+from qgis.PyQt.QtCore import *
+from qgis.PyQt.QtGui import *
+from qgis.PyQt.QtWidgets import *
 from qgis.core import *
 from qgis.gui import *
-from route import Route
-from zone import Zone
+
+from . import resources_rc
+from .route import Route
+from .zone import Zone
 
 
 class Raz:

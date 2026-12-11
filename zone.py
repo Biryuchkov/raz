@@ -1,13 +1,14 @@
 # -*- coding: utf-8 -*-
 import os
 
-from PyQt4.QtCore import *
-from PyQt4.QtGui import *
+from qgis.PyQt.QtCore import *
+from qgis.PyQt.QtGui import *
+from qgis.PyQt.QtWidgets import *
 from qgis.core import *
 from qgis.gui import *
 
-from zone_ui import Ui_DialogZone
-from zone_worker import ZoneWorker
+from .zone_ui import Ui_DialogZone
+from .zone_worker import ZoneWorker
 
 class Zone(QDialog, Ui_DialogZone):
     def __init__(self, parent=None):
@@ -23,34 +24,29 @@ class Zone(QDialog, Ui_DialogZone):
 
         self.mFieldComboBoxPointsId.setFilters(QgsFieldProxyModel.Int|QgsFieldProxyModel.LongLong)
         self.mFieldComboBoxPointsName.setFilters(QgsFieldProxyModel.String)
-        
+
         self.mMapLayerComboBoxCalculatedZone.setFilters(QgsMapLayerProxyModel.PolygonLayer)
-        self.connect(self.mMapLayerComboBoxPoints, SIGNAL("currentIndexChanged(int)"), 
-                                                          self.checkSelectedEnable)        
-        self.connect(self.mMapLayerComboBoxRoad, SIGNAL("currentIndexChanged(int)"), 
-                                                        self.checkSelectedLayer)        
-        self.connect(self.mMapLayerComboBoxCalculatedZone, SIGNAL("currentIndexChanged(int)"), 
-                                                                  self.checkSelectedLayer)        
-        self.connect(self.mFieldComboBoxPointsId, SIGNAL("currentIndexChanged(int)"), 
-                                                         self.checkSelectedLayer)
-        self.connect(self.mFieldComboBoxPointsName, SIGNAL("currentIndexChanged(int)"), 
-                                                           self.checkSelectedLayer)
-        self.connect(self.pushButtonExit, SIGNAL("clicked()"), self.closeDialog)        
-        self.connect(self.pushButtonStart, SIGNAL("clicked()"), self.calculateZone)        
-        self.connect(self.pushButtonStop, SIGNAL("clicked()"), self.stopWork)        
+        self.mMapLayerComboBoxPoints.currentIndexChanged.connect(self.checkSelectedEnable)
+        self.mMapLayerComboBoxRoad.currentIndexChanged.connect(self.checkSelectedLayer)
+        self.mMapLayerComboBoxCalculatedZone.currentIndexChanged.connect(self.checkSelectedLayer)
+        self.mFieldComboBoxPointsId.currentIndexChanged.connect(self.checkSelectedLayer)
+        self.mFieldComboBoxPointsName.currentIndexChanged.connect(self.checkSelectedLayer)
+        self.pushButtonExit.clicked.connect(self.closeDialog)
+        self.pushButtonStart.clicked.connect(self.calculateZone)
+        self.pushButtonStop.clicked.connect(self.stopWork)
 
         self.settings = QSettings("openLand", "Raz")
-        
+
         self.readSettings()
         self.checkSelectedEnable()
 
     def readSettings(self):
-        self.maxLength = self.settings.value('zone/maxLength', 100)
+        self.maxLength = self.settings.value('zone/maxLength', 100, type=float)
         self.doubleSpinBox.setProperty("value", self.maxLength)
-        
+
     def writeSettings(self):
         self.settings.setValue('zone/maxLength', self.doubleSpinBox.value())
-        
+
     def checkSelectedEnable(self):
         self.source_point_layer = self.mMapLayerComboBoxPoints.currentLayer()
 
@@ -63,14 +59,14 @@ class Zone(QDialog, Ui_DialogZone):
             else:
                 self.checkBoxSelectedPoints.setEnabled(False)
                 self.checkBoxSelectedPoints.setChecked(False)
-        
+
         self.checkSelectedLayer()
 
     def checkSelectedLayer(self):
         if (self.mMapLayerComboBoxPoints.currentLayer() is not None and
             self.mMapLayerComboBoxRoad.currentLayer() is not None and
             self.mMapLayerComboBoxCalculatedZone.currentLayer() is not None):
-            
+
             if not self.pushButtonStop.isEnabled():
 #                self.pushButtonStart.setEnabled(True)
                 self.checkSelectedField()
@@ -84,7 +80,7 @@ class Zone(QDialog, Ui_DialogZone):
             self.mFieldComboBoxPointsName.currentField() is not None and
             self.mFieldComboBoxPointsId.currentField() != '' and
             self.mFieldComboBoxPointsName.currentField() != ''):
-            
+
             if not self.pushButtonStop.isEnabled():
                 self.pushButtonStart.setEnabled(True)
             else:
@@ -95,7 +91,7 @@ class Zone(QDialog, Ui_DialogZone):
 
     def calculateZone(self):
         self.writeSettings()
-        
+
         worker = ZoneWorker(self.iface)
 
         worker.sourcePointLayer = self.source_point_layer
@@ -126,7 +122,7 @@ class Zone(QDialog, Ui_DialogZone):
 
         worker.progressChanged.connect(self.progressBar.setValue)
         worker.runned.connect(self.showButtons)
-        
+
         thread.start()
 
         self.thread = thread

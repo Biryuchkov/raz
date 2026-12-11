@@ -1,13 +1,14 @@
 # -*- coding: utf-8 -*-
 import os
 
-from PyQt4.QtCore import *
-from PyQt4.QtGui import *
+from qgis.PyQt.QtCore import *
+from qgis.PyQt.QtGui import *
+from qgis.PyQt.QtWidgets import *
 from qgis.core import *
 from qgis.gui import *
 
-from route_ui import Ui_DialogRoute
-from route_worker import RouteWorker
+from .route_ui import Ui_DialogRoute
+from .route_worker import RouteWorker
 
 class Route(QDialog, Ui_DialogRoute):
     def __init__(self, parent=None):
@@ -29,40 +30,31 @@ class Route(QDialog, Ui_DialogRoute):
         self.mFieldComboBoxTargetPointsId.setFilters(QgsFieldProxyModel.Int|QgsFieldProxyModel.LongLong)
         self.mFieldComboBoxTargetPointsName.setFilters(QgsFieldProxyModel.String)
 
-        self.connect(self.mMapLayerComboBoxSourcePoints, SIGNAL("currentIndexChanged(int)"), 
-                                                                self.checkSelectedEnable)
-        self.connect(self.mMapLayerComboBoxTargetPoints, SIGNAL("currentIndexChanged(int)"), 
-                                                                self.checkSelectedEnable)
-        self.connect(self.mMapLayerComboBoxRoad, SIGNAL("currentIndexChanged(int)"), 
-                                                        self.checkSelectedLayer)
-        self.connect(self.mMapLayerComboBoxCalculatedRoute, SIGNAL("currentIndexChanged(int)"), 
-                                                                   self.checkSelectedLayer)
-        self.connect(self.mMapLayerComboBoxManyLongPath, SIGNAL("currentIndexChanged(int)"), 
-                                                                self.checkSelectedLayer)
-        self.connect(self.mFieldComboBoxSourcePointsId, SIGNAL("currentIndexChanged(int)"), 
-                                                               self.checkSelectedLayer)
-        self.connect(self.mFieldComboBoxSourcePointsName, SIGNAL("currentIndexChanged(int)"), 
-                                                                 self.checkSelectedLayer)
-        self.connect(self.mFieldComboBoxTargetPointsId, SIGNAL("currentIndexChanged(int)"), 
-                                                               self.checkSelectedLayer)
-        self.connect(self.mFieldComboBoxTargetPointsName, SIGNAL("currentIndexChanged(int)"), 
-                                                                 self.checkSelectedLayer)
-        self.connect(self.pushButtonExit, SIGNAL("clicked()"), self.closeDialog)        
-        self.connect(self.pushButtonStart, SIGNAL("clicked()"), self.calculateRoute)        
-        self.connect(self.pushButtonStop, SIGNAL("clicked()"), self.stopWork)        
+        self.mMapLayerComboBoxSourcePoints.currentIndexChanged.connect(self.checkSelectedEnable)
+        self.mMapLayerComboBoxTargetPoints.currentIndexChanged.connect(self.checkSelectedEnable)
+        self.mMapLayerComboBoxRoad.currentIndexChanged.connect(self.checkSelectedLayer)
+        self.mMapLayerComboBoxCalculatedRoute.currentIndexChanged.connect(self.checkSelectedLayer)
+        self.mMapLayerComboBoxManyLongPath.currentIndexChanged.connect(self.checkSelectedLayer)
+        self.mFieldComboBoxSourcePointsId.currentIndexChanged.connect(self.checkSelectedLayer)
+        self.mFieldComboBoxSourcePointsName.currentIndexChanged.connect(self.checkSelectedLayer)
+        self.mFieldComboBoxTargetPointsId.currentIndexChanged.connect(self.checkSelectedLayer)
+        self.mFieldComboBoxTargetPointsName.currentIndexChanged.connect(self.checkSelectedLayer)
+        self.pushButtonExit.clicked.connect(self.closeDialog)
+        self.pushButtonStart.clicked.connect(self.calculateRoute)
+        self.pushButtonStop.clicked.connect(self.stopWork)
 
         self.settings = QSettings("openLand", "Raz")
-        
+
         self.readSettings()
         self.checkSelectedEnable()
 
     def readSettings(self):
-        self.maxLength = self.settings.value('route/maxLength', 1500)
+        self.maxLength = self.settings.value('route/maxLength', 1500, type=float)
         self.doubleSpinBox.setProperty("value", self.maxLength)
-        
+
     def writeSettings(self):
         self.settings.setValue('route/maxLength', self.doubleSpinBox.value())
-        
+
     def checkSelectedEnable(self):
         self.source_point_layer = self.mMapLayerComboBoxSourcePoints.currentLayer()
         self.target_point_layer = self.mMapLayerComboBoxTargetPoints.currentLayer()
@@ -76,7 +68,7 @@ class Route(QDialog, Ui_DialogRoute):
             else:
                 self.checkBoxSelectedSoucePoints.setEnabled(False)
                 self.checkBoxSelectedSoucePoints.setChecked(False)
-        
+
         if self.target_point_layer is not None:
             self.mFieldComboBoxTargetPointsId.setLayer(self.target_point_layer)
             self.mFieldComboBoxTargetPointsName.setLayer(self.target_point_layer)
@@ -86,7 +78,7 @@ class Route(QDialog, Ui_DialogRoute):
             else:
                 self.checkBoxSelectedTargetPoints.setEnabled(False)
                 self.checkBoxSelectedTargetPoints.setChecked(False)
-        
+
         self.checkSelectedLayer()
 
     def checkSelectedLayer(self):
@@ -95,10 +87,10 @@ class Route(QDialog, Ui_DialogRoute):
             self.mMapLayerComboBoxRoad.currentLayer() is not None and
             self.mMapLayerComboBoxCalculatedRoute.currentLayer() is not None and
             self.mMapLayerComboBoxManyLongPath.currentLayer() is not None):
-            
-            if (self.mMapLayerComboBoxRoad.currentLayer() != 
+
+            if (self.mMapLayerComboBoxRoad.currentLayer() !=
                 self.mMapLayerComboBoxCalculatedRoute.currentLayer()):
-                
+
                 if not self.pushButtonStop.isEnabled():
                     self.checkSelectedField()
 
@@ -119,7 +111,7 @@ class Route(QDialog, Ui_DialogRoute):
             self.mFieldComboBoxSourcePointsName.currentField() != '' and
             self.mFieldComboBoxTargetPointsId.currentField() != '' and
             self.mFieldComboBoxTargetPointsName.currentField() != ''):
-            
+
             if not self.pushButtonStop.isEnabled():
                 self.pushButtonStart.setEnabled(True)
             else:
@@ -129,7 +121,7 @@ class Route(QDialog, Ui_DialogRoute):
 
     def calculateRoute(self):
         self.writeSettings()
-        
+
         worker = RouteWorker(self.iface)
         worker.sourcePointLayer = self.source_point_layer
         if self.checkBoxSelectedSoucePoints.isChecked():
@@ -162,7 +154,7 @@ class Route(QDialog, Ui_DialogRoute):
             else:
                 point = geom.asPoint()
             worker.targetPoint.append([idt, name, point])
-        
+
         worker.road = self.mMapLayerComboBoxRoad.currentLayer()
         worker.calculatedRoute = self.mMapLayerComboBoxCalculatedRoute.currentLayer()
         worker.manyLongPath = self.mMapLayerComboBoxManyLongPath.currentLayer()
